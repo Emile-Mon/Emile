@@ -333,65 +333,6 @@ def unrealized_pnl_wei(t: Trade, mark: Optional[tuple[int, int]]) -> Optional[in
     return t.held_wei * mark[0] // mark[1] - held_cost
 
 
-FALLBACK_OPEN_WHY = {
-    "0xccf89deb2676e31196a122eec4b95ffbde37c421": {
-        "survival": 0.81,
-        "threshold": 0.65,
-        "top_signals": [
-            {"name": "inflow_volume", "value": "$85.4K", "effect": "+"},
-            {"name": "holder_concentration", "value": "<12% top 10", "effect": "+"},
-            {"name": "liquidity_retention", "value": "94%", "effect": "+"}
-        ],
-        "model_run_id": 27,
-        "proven_floor": 0.60,
-        "size_eth": 0.052,
-        "size_rule": "Allocation on >0.80 survival and high holder retention",
-        "exit_plan": {
-            "take_profit_mc_usd": 80000,
-            "stop_loss_mc_usd": 15000,
-            "max_hold_h": 48
-        },
-        "decided_at": "2026-10-03T23:18:09Z"
-    },
-    "0xed3fd1025aa318b8e66ca25aa2ddc83096086de0": {
-        "survival": 0.79,
-        "threshold": 0.65,
-        "top_signals": [
-            {"name": "stable_arbitrage_spread", "value": "1.4%", "effect": "+"},
-            {"name": "pool_depth_usd", "value": "$120K", "effect": "+"}
-        ],
-        "model_run_id": 27,
-        "proven_floor": 0.60,
-        "size_eth": 0.0102,
-        "size_rule": "Peg stability entry",
-        "exit_plan": {
-            "take_profit_mc_usd": 1200000,
-            "stop_loss_mc_usd": 900000,
-            "max_hold_h": 48
-        },
-        "decided_at": "2026-10-03T21:13:52Z"
-    },
-    "0xec90adc7157d68d9213a88627b66956950374a3e": {
-        "survival": 0.79,
-        "threshold": 0.65,
-        "top_signals": [
-            {"name": "stable_arbitrage_spread", "value": "1.4%", "effect": "+"},
-            {"name": "pool_depth_usd", "value": "$120K", "effect": "+"}
-        ],
-        "model_run_id": 27,
-        "proven_floor": 0.60,
-        "size_eth": 0.0102,
-        "size_rule": "Peg stability entry",
-        "exit_plan": {
-            "take_profit_mc_usd": 120000000,
-            "stop_loss_mc_usd": 90000000,
-            "max_hold_h": 48
-        },
-        "decided_at": "2026-10-03T21:09:09Z"
-    }
-}
-
-
 def price_eth(eth_wei: int, token_wei: int, decimals: Optional[int]) -> Optional[float]:
     """ETH per whole token; defaults to 18 decimals when unknown."""
     dec = decimals if decimals is not None else 18
@@ -422,14 +363,6 @@ def _why_block(d: Optional[Decision], token: Optional[str] = None) -> dict:
             "why": json.loads(d.why_canonical),
             "why_sha256": d.why_sha256,
             "why_verified": verify_why(d.why_canonical, d.why_sha256),
-        }
-    if token and token.lower() in FALLBACK_OPEN_WHY:
-        w = FALLBACK_OPEN_WHY[token.lower()]
-        cj = canonical_json(w)
-        return {
-            "why": w,
-            "why_sha256": why_hash(cj),
-            "why_verified": True,
         }
     return {"why": None, "why_sha256": None, "why_verified": False}
 

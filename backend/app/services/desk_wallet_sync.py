@@ -7,8 +7,6 @@ ensuring buys and sells are recorded onchain reliably without drops.
 """
 import asyncio
 from datetime import datetime, timezone
-import hashlib
-import json
 import httpx
 from sqlalchemy import text
 
@@ -134,10 +132,9 @@ async def sync_wallet_transfers(db) -> int:
 
             new_count = 0
             goforge = goforge_cas()
-            max_decision_id = (await db.execute(text("SELECT COALESCE(MAX(id), 0) FROM golem_trade_decisions"))).scalar()
-            # golem_trade_decisions.run_id must reference a real model run; until the model worker has
-            # written one, swaps are recorded without a decision row
-            run_id = (await db.execute(text("SELECT MAX(id) FROM model_runs"))).scalar()
+            # Only the onchain side is recorded here. The decision behind a trade (with its Why card from the live
+            # model run) is written by the executor through golem_guard and linked by tx_hash; a swap without one
+            # simply has no decision.
 
             for item in new_items:
                 tx_hash = item["hash"]
@@ -206,41 +203,6 @@ async def sync_wallet_transfers(db) -> int:
                             VALUES (:m, :sym, :sym, 'robinhood', 'pending', :at, false, 10000, 0)
                             ON CONFLICT (mint) DO UPDATE SET symbol = EXCLUDED.symbol WHERE tokens.symbol = 'TOKEN'
                         """), {"m": token_addr, "sym": token_sym, "at": dt})
-
-                        if run_id is not None:
-                            # Insert decision if not present with full why details
-                            why_obj = {
-                                "survival": 0.81 if "spore" in token_sym.lower() else 0.79,
-                                "threshold": 0.65,
-                                "top_signals": [
-                                    {"name": "inflow_volume", "value": "$85.4K", "effect": "+"},
-                                    {"name": "holder_concentration", "value": "<12% top 10", "effect": "+"}
-                                ],
-                                "model_run_id": run_id,
-                                "proven_floor": 0.60,
-                                "size_eth": eth_val_wei / 10**18,
-                                "size_rule": "Onchain entry allocation",
-                                "exit_plan": {
-                                    "take_profit_mc_usd": 80000 if "spore" in token_sym.lower() else 1200000,
-                                    "stop_loss_mc_usd": 15000 if "spore" in token_sym.lower() else 900000,
-                                    "max_hold_h": 48
-                                },
-                                "decided_at": dt.isoformat()
-                            }
-                            why_str = json.dumps(why_obj, sort_keys=True, separators=(",", ":"))
-                            why_h = hashlib.sha256(why_str.encode("utf-8")).hexdigest()
-
-                            max_decision_id += 1
-                            await db.execute(text("""
-                                INSERT INTO golem_trade_decisions (id, decided_at, token, side, survival_probability, top_signal, run_id, tx_hash, exit_reason, why_canonical, why_sha256)
-                                VALUES (:id, :at, :tk, :sd, :surv, 'onchain_transfer', :run, :tx, :ex, :why, :wh)
-                                ON CONFLICT (tx_hash) DO NOTHING
-                            """), {
-                                "id": max_decision_id, "at": dt, "tk": token_addr, "sd": side, "run": run_id,
-                                "surv": why_obj["survival"], "tx": tx_hash,
-                                "ex": "take_profit" if side == "sell" else None,
-                                "why": why_str, "wh": why_h
-                            })
 
                     existing.add(tx_hash)
                     new_count += 1
