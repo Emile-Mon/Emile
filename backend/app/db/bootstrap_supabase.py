@@ -40,12 +40,25 @@ END $$;
 """
 
 
+def server_default_statements(dialect) -> list[str]:
+    """ALTER ... SET DEFAULT for every ORM server_default. create_all skips tables that already exist,
+    and raw-SQL INSERTs (wallet sync, seeders) rely on these defaults for NOT NULL columns."""
+    compiler = dialect.ddl_compiler(dialect, None)
+    out = []
+    for table in Base.metadata.sorted_tables:
+        for col in table.columns:
+            if col.server_default is not None:
+                out.append(f'ALTER TABLE {table.name} ALTER COLUMN {col.name} '
+                           f'SET DEFAULT {compiler.get_column_default_string(col)}')
+    return out
+
+
 async def main() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        for stmt in EXTRA_INDEXES:
+        for stmt in EXTRA_INDEXES + server_default_statements(conn.dialect):
             await conn.execute(text(stmt))
-    print("ORM tables + indexes: ok")
+    print("ORM tables + indexes + defaults: ok")
 
     # Order matters: desk_schema puts a trigger on golem_trade_decisions, which epochs_schema creates
     for ensure in (ensure_epochs_schema, ensure_desk_schema, ensure_goforge_schema, ensure_gf_schema,

@@ -5,7 +5,7 @@ from sqlalchemy import (
     Boolean, DateTime, Date, BigInteger, Enum, ForeignKey, Text, Float
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, false
 from app.db.database import Base
 
 class TokenStatus(str, enum.Enum):
@@ -18,39 +18,39 @@ class Token(Base):
     __tablename__ = "tokens"
 
     mint = Column(String, primary_key=True, index=True)
-    chain = Column(String, nullable=False, default="robinhood")
+    chain = Column(String, nullable=False, default="robinhood", server_default="robinhood")
     name = Column(String, nullable=False)
     symbol = Column(String, nullable=False)
     lore = Column(Text, nullable=True)
     lore_display = Column(Text, nullable=True)
-    lore_withheld = Column(Boolean, nullable=False, default=False)
+    lore_withheld = Column(Boolean, nullable=False, default=False, server_default=false())
     image_url = Column(String, nullable=True)
     image_cached_path = Column(String, nullable=True)
     creator = Column(String, nullable=True)
     launched_at = Column(DateTime(timezone=True), nullable=False)
     launch_hour_utc = Column(SmallInteger, nullable=True)
 
-    peak_mc = Column(Numeric(20, 2), nullable=False, default=0)
+    peak_mc = Column(Numeric(20, 2), nullable=False, default=0, server_default="0")
     last_seen_mc = Column(Numeric(20, 2), nullable=True)
     crossed_10k_at = Column(DateTime(timezone=True), nullable=True)
     holders = Column(Integer, nullable=True)
     holders_sampled_at = Column(DateTime(timezone=True), nullable=True)
 
-    status = Column(Enum(TokenStatus, name="token_status"), nullable=False, default=TokenStatus.pending)
+    status = Column(Enum(TokenStatus, name="token_status"), nullable=False, default=TokenStatus.pending, server_default="pending")
     labeled_at = Column(DateTime(timezone=True), nullable=True)
 
     first_seen_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_polled_at = Column(DateTime(timezone=True), nullable=True)
-    poll_count = Column(Integer, nullable=False, default=0)
-    emile_launched = Column(Boolean, nullable=False, default=False, index=True)
+    poll_count = Column(Integer, nullable=False, default=0, server_default="0")
+    emile_launched = Column(Boolean, nullable=False, default=False, server_default=false(), index=True)
 
 class DailyUniverse(Base):
     __tablename__ = "daily_universe"
 
     day = Column(Date, primary_key=True)
-    minted_total = Column(Integer, nullable=False, default=0)
-    crossed_10k = Column(Integer, nullable=False, default=0)
-    crossed_30k = Column(Integer, nullable=False, default=0)
+    minted_total = Column(Integer, nullable=False, default=0, server_default="0")
+    crossed_10k = Column(Integer, nullable=False, default=0, server_default="0")
+    crossed_30k = Column(Integer, nullable=False, default=0, server_default="0")
 
 class ModelRun(Base):
     __tablename__ = "model_runs"
@@ -78,8 +78,8 @@ class IngestLog(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     source = Column(String, nullable=False)
-    ok = Column(Integer, nullable=False, default=0)
-    failed = Column(Integer, nullable=False, default=0)
+    ok = Column(Integer, nullable=False, default=0, server_default="0")
+    failed = Column(Integer, nullable=False, default=0, server_default="0")
     latency_ms = Column(Integer, nullable=True)
 
 class LoreModerationLog(Base):
@@ -158,7 +158,7 @@ class Launch(Base):
     prediction_sha = Column(String, nullable=False)
     prediction_at = Column(DateTime(timezone=True), nullable=False)
 
-    status = Column(Enum(LaunchStatus, name="launch_status"), nullable=False, default=LaunchStatus.preparing_launch)
+    status = Column(Enum(LaunchStatus, name="launch_status"), nullable=False, default=LaunchStatus.preparing_launch, server_default="preparing_launch")
     mint = Column(String, nullable=True, unique=True)
     deploy_tx = Column(String, nullable=True)
     pool_tx = Column(String, nullable=True)
@@ -181,12 +181,12 @@ class TwitterPost(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     tweet_id = Column(String, nullable=True)
     text = Column(Text, nullable=False)
-    target_token = Column(String, nullable=False, default="emile")  # 'emile' | 'emile_banana'
+    target_token = Column(String, nullable=False, default="emile", server_default="emile")  # 'emile' | 'emile_banana'
     market_cap_usd = Column(Numeric(20, 2), nullable=True)
     volume_24h_usd = Column(Numeric(20, 2), nullable=True)
     holders_count = Column(Integer, nullable=True)
-    trigger_type = Column(String, nullable=False, default="recurring_2h_news")  # 'recurring_2h_news' | 'manual_test'
-    status = Column(String, nullable=False, default="dry_run")  # 'sent' | 'dry_run' | 'failed'
+    trigger_type = Column(String, nullable=False, default="recurring_2h_news", server_default="recurring_2h_news")  # 'recurring_2h_news' | 'manual_test'
+    status = Column(String, nullable=False, default="dry_run", server_default="dry_run")  # 'sent' | 'dry_run' | 'failed'
     posted_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     error_message = Column(Text, nullable=True)
 
