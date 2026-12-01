@@ -20,8 +20,10 @@ else:
         clean_url, 
         echo=False, 
         future=True,
-        pool_size=3,
-        max_overflow=2,
+        # 7 background workers + API requests share this pool; Supabase's transaction pooler (port 6543)
+        # multiplexes client connections, so 15 here does not mean 15 Postgres backends
+        pool_size=10,
+        max_overflow=5,
         pool_timeout=15,
         pool_pre_ping=False,
         pool_recycle=600,
