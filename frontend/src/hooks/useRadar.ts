@@ -11,7 +11,7 @@ interface RadarData {
 }
 
 // Dev aid: NEXT_PUBLIC_RADAR_API_BASE_URL points only the radar at another API (e.g. the demo server)
-const radarBase = () => (process.env.NEXT_PUBLIC_RADAR_API_BASE_URL || getApiBaseUrl()).replace(/\/+$/, '');
+const radarBase = () => (process.env.NEXT_PUBLIC_RADAR_API_BASE_URL || getApiBaseUrl()).trim().replace(/\/+$/, '');
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<{ status: number; body: T | null }> {
   const res = await fetch(`${radarBase()}${path}`, { signal });

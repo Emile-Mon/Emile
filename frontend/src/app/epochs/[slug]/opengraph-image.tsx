@@ -7,7 +7,7 @@ export const contentType = 'image/png';
 // Re-render periodically so a shared card reflects the epoch's current status
 export const revalidate = 300;
 
-const BACKEND = (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.BACKEND_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const BACKEND = (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.BACKEND_URL || 'http://127.0.0.1:8000').trim().replace(/\/+$/, '');
 
 async function readStatus(id: number): Promise<{ status: string; completedAt: string | null } | null> {
   try {
