@@ -9,6 +9,12 @@ from app.api.ideas_endpoints import router as ideas_router
 from app.api.launches_endpoints import router as launches_router
 from app.api.websocket import router as ws_router
 from app.api.twitter_endpoints import router as twitter_router
+from app.api.epochs_endpoints import router as epochs_router
+from app.api.trades_endpoints import router as trades_router
+from app.api.desk_endpoints import router as desk_router
+from app.api.goforge_endpoints import router as goforge_router
+from app.api.gf_endpoints import router as gf_router
+from app.api.radar_endpoints import router as radar_router
 
 from contextlib import asynccontextmanager
 
@@ -21,6 +27,36 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"[MAIN] Warning: Failed to start ingest worker loop: {e}")
     try:
+        from app.services.model_worker import start_model_worker_loop
+        asyncio.create_task(start_model_worker_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start model worker loop: {e}")
+    try:
+        from app.services.epoch_watcher import start_epoch_watcher_loop
+        asyncio.create_task(start_epoch_watcher_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start epoch watcher loop: {e}")
+    try:
+        from app.services.desk_worker import start_desk_worker_loop
+        asyncio.create_task(start_desk_worker_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start desk worker loop: {e}")
+    try:
+        from app.services.goforge_worker import start_goforge_worker_loop
+        asyncio.create_task(start_goforge_worker_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start goforge worker loop: {e}")
+    try:
+        from app.services.radar_worker import start_radar_worker_loop
+        asyncio.create_task(start_radar_worker_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start radar worker loop: {e}")
+    try:
+        from app.services.gf_worker import start_gf_worker_loop
+        asyncio.create_task(start_gf_worker_loop())
+    except Exception as e:
+        print(f"[MAIN] Warning: Failed to start GoForge registry worker loop: {e}")
+    try:
         from app.services.twitter_service import start_twitter_scheduler_loop
         asyncio.create_task(start_twitter_scheduler_loop())
     except Exception as e:
@@ -30,7 +66,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Émile — Autonomous agent observing Robinhood Chain token survival",
+    description="Epoch Labs — Autonomous agent observing Robinhood Chain token survival",
     lifespan=lifespan
 )
 
@@ -56,6 +92,12 @@ app.include_router(ideas_router)
 app.include_router(launches_router)
 app.include_router(ws_router)
 app.include_router(twitter_router)
+app.include_router(epochs_router)
+app.include_router(trades_router)
+app.include_router(desk_router)
+app.include_router(gf_router)       # before goforge_router: its fixed paths must win over /{launch_id}/history
+app.include_router(goforge_router)
+app.include_router(radar_router)
 
 @app.get("/")
 async def root():
