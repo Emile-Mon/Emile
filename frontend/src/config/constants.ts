@@ -9,18 +9,20 @@ export const EMILE_CONTRACT_ADDRESS = EPOCH_CONTRACT_ADDRESS;
 export const EMILE_SYMBOL = EPOCH_SYMBOL;
 export const EMILE_CHAIN = EPOCH_CHAIN;
 
-export const getApiBaseUrl = (): string => {
-  const url =
+// Env values pasted into a dashboard often end in "/" plus a space or newline; both would give "//api/..."
+const cleanBase = (url: string | undefined): string => (url || '').trim().replace(/\/+$/, '');
+
+export const getApiBaseUrl = (): string =>
+  cleanBase(
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    process.env.NEXT_PUBLIC_API_BASE ||
-    '';
-  return url.replace(/\/+$/, '');
-};
+    process.env.NEXT_PUBLIC_API_BASE
+  );
 
 export const getWsBaseUrl = (): string => {
-  if (process.env.NEXT_PUBLIC_WS_BASE_URL) {
-    return process.env.NEXT_PUBLIC_WS_BASE_URL.replace(/\/+$/, '');
+  const wsEnv = cleanBase(process.env.NEXT_PUBLIC_WS_BASE_URL);
+  if (wsEnv) {
+    return wsEnv;
   }
   const apiBase = getApiBaseUrl();
   if (apiBase) {
